@@ -122,8 +122,8 @@ function Progreso({ b, fuentes, pid }: { b: Busqueda; fuentes: FuenteBusqueda[];
       </ul>
       {b.errores > 0 && (
         <p className="tenue">
-          La búsqueda quedó incompleta en alguna fuente. El detalle está en el Registro{escritura ? "" : " del equipo local"}{" "}
-          (origen «descubrimiento», nivel Errores).
+          La búsqueda quedó incompleta en alguna fuente; el motivo aparece junto a cada una. Repetirla más tarde trae lo que
+          faltó.{escritura && " El detalle está en el Registro (origen «descubrimiento», nivel Errores)."}
         </p>
       )}
       {b.estado === "EN_CURSO" && puedeBuscar && (

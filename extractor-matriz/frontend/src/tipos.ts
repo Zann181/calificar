@@ -85,6 +85,8 @@ export type Fila = {
   articulo_id: string | null;
   aprobada: boolean;
   version_desactualizada: boolean;
+  /** Nombre del lote con que se cargó la fila (tanda de extracción); null si viene de la matriz original. */
+  lote?: string | null;
   celdas: Record<string, CeldaResumen>;
 };
 

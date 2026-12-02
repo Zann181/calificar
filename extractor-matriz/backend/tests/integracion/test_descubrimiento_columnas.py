@@ -35,7 +35,7 @@ def con_candidatos(ctx: Contenedor, pid: uuid.UUID) -> uuid.UUID:  # noqa: F811
 
 def test_api_catalogo_de_columnas_con_su_detectabilidad(cliente: TestClient, pid: uuid.UUID) -> None:  # noqa: F811
     r = cliente.get(f"/api/v1/proyectos/{pid}/busqueda/columnas").json()
-    assert len(r["columnas"]) == 59 and "Datos bibliográficos" in r["grupos"]
+    assert len(r["columnas"]) == 60 and "Datos bibliográficos" in r["grupos"]
     por = {c["clave"]: c for c in r["columnas"]}
     assert por["Muestra"]["nivel"] == "R" and por["Muestra"]["elegible"]
     assert por["Documento"]["nivel"] == "X" and not por["Documento"]["elegible"]

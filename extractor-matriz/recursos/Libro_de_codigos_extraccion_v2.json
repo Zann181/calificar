@@ -5,7 +5,7 @@
     "objeto": "Libro de códigos de la matriz de extracción de una revisión sistemática con metaanálisis sobre felicidad en el trabajo y desempeño laboral.",
     "filas_con_datos": 71,
     "documentos": 47,
-    "columnas_con_encabezado": 59,
+    "columnas_con_encabezado": 60,
     "estructura_de_cada_columna": {
       "descripcion": "Qué registra la columna.",
       "naturaleza": "Cuantitativa, Cualitativa, Mixta o Identificador.",
@@ -22,8 +22,8 @@
     },
     "nota_de_claves": "Cada clave es el nombre de la columna sin espacios finales ni saltos de línea. Tres encabezados están duplicados en el Excel (cómo lo llaman, Fiabilidad Alfa - Omega, Analysis method); para que las claves sean únicas se agregó entre paréntesis el constructo o el nivel. El encabezado exacto se conserva en encabezado_original.",
     "control_de_calidad": "Dos revisiones independientes: auditoría de cada cifra y ejemplo contra el Excel, y revisión metodológica de las reglas (PRISMA 2020, Cochrane, Hunter y Schmidt, Peterson y Brown). Sus correcciones están incorporadas.",
-    "version": "2.3",
-    "fecha_version": "2026-11-21",
+    "version": "2.4",
+    "fecha_version": "2026-11-28",
     "capas_del_documento": {
       "capa_diagnostica": "Campos heredados de la versión 1 (comportamiento_observado, alertas_de_calidad, recomendaciones): describen la matriz actual de 71 filas y sus problemas. No son instrucciones de extracción.",
       "capa_operativa": "Campos nuevos (protocolo_de_extraccion, vocabularios_controlados, instruccion_operativa dentro de cada columna, trazabilidad_por_fila, validaciones_automaticas, esquema_de_salida, ejemplo_verificado, prompt_para_el_extractor): son las instrucciones que se siguen para extraer una fila nueva o reextraer una existente.",
@@ -51,6 +51,9 @@
       "Validaciones V30 a V32 propuestas; no las implementa validar_extraccion.py.",
       "Ajuste del 2026-11-22: ID muestra provisional agrupa por Pais y Población (V20) dentro de cada Documento; Sri Lanka (IDV 35, pendiente de confirmar) se agrega a la tabla.",
     "Ajuste del 2026-11-24 (ADR 0010): Pais usa la afiliación de los autores cuando el artículo no declara dónde se recolectaron los datos, anotado como inferencia; Cultura Hofstede sigue ese país."
+    ],
+    "cambios_respecto_a_version_2.3": [
+      "Versión 2.4 (2026-11-28, ADR 0014, pedida por el responsable): se agrega la columna 60 (BH) Fuente desempeño inferida. Copia How measure the employee perfomance (AC) cuando el artículo declara la fuente; donde AC dice No indica la llena el auditor infiriendo por los encuestados y los ítems. AC no cambia."
     ]
   },
   "prompt_para_el_extractor": "Eres el extractor de datos de una revisión sistemática con metaanálisis sobre felicidad en el trabajo y desempeño laboral. Recibes un artículo en PDF y este libro de códigos en JSON. Solo son normativos protocolo_de_extraccion, vocabularios_controlados, columnas[*].instruccion_operativa, trazabilidad_por_fila, validaciones_automaticas y esquema_de_salida; lo demás es contexto. Sigue protocolo_de_extraccion.flujo_por_documento paso a paso. Cumple los principios_de_veracidad sin excepción: no escribas ningún dato que no puedas señalar en el artículo con página del PDF, ubicación y cita textual literal; no completes datos con conocimiento externo (ni siglas, ni años de teorías, ni número de ítems); registra toda inferencia y toda contradicción del artículo en la trazabilidad; usa solo los códigos de faltante No indica, No indica (no significativo) y No aplica. Si una tabla o página no es legible, detente en ese dato y repórtalo. Abre filas según como_se_construye_cada_fila.regla_para_abrir_una_fila_nueva, con la excepción de varias_oleadas en reglas_de_desempate. Revisa tu salida contra validaciones_automaticas, sin afirmar que ejecutaste comprobaciones que no ejecutaste: la validación formal la hace validar_extraccion.py. Entrega únicamente un arreglo JSON que cumpla esquema_de_salida.json_schema, con el mismo formato que ejemplo_verificado.salida; tus observaciones van dentro de trazabilidad.advertencias_pendientes. Antes de leer cualquier tabla, decide si el artículo reporta una tabla bivariada de puntajes de escala: si existe, esa es tu fuente de r aunque el modelo final sea SEM. Una fila por cada par felicidad–desempeño y por cada subescala de desempeño; cada fila lleva su id_muestra. No copies valores de la diagonal: un valor mayor que 0.80 entre felicidad y desempeño se vuelve a verificar contra la tabla (puede ser un alfa). Llena Constructo desempeño con la lista cerrada. No llenes ID muestra, Método obtención r, Cultura Hofstede ni Conjunto MA en fila: las deriva el programa de la trazabilidad y de Pais. Datos que te entrega el equipo para este artículo: Documento = <n>, Estudio inicial = <n>, Covidence # = <n o vacío>, Vía de identificación = <texto>.",
@@ -4353,6 +4356,62 @@
             "Hedónica y eudaimónica": "Principal_Mixto"
           },
           "por_confirmar": "Condición 10 → Excluir (el libro v2.2 decía Sensibilidad)."
+        }
+      }
+    },
+    "Fuente desempeño inferida": {
+      "encabezado_original": "Fuente desempeño inferida",
+      "posicion": 60,
+      "letra_excel": "BH",
+      "agregada_en_version": "2.4",
+      "descripcion": "Quién evaluó el desempeño de la fila, completando How measure the employee perfomance (AC) cuando el artículo no lo declara: se infiere de quiénes respondieron el cuestionario y de cómo están redactados los ítems.",
+      "naturaleza": "Cualitativa",
+      "escala_de_medicion": "Nominal.",
+      "nivel_de_registro": {
+        "recomendado": "Efecto: igual que AC.",
+        "observado_en_la_matriz": "Columna nueva de la versión 2.4 (ADR 0014): no existe en las 71 filas heredadas de la matriz."
+      },
+      "como_se_extrae": [
+        "Si AC trae un valor declarado, el programa lo copia.",
+        "Si AC dice No indica, el auditor lee la sección de muestra y procedimiento (quiénes respondieron, si hubo un segundo evaluador) y los ítems de desempeño (primera persona → autoevaluación; «este empleado» respondido por el jefe → Supervisor/manager; conteos o registros → Cifras organizacionales)."
+      ],
+      "reglas_de_codificacion": [
+        "Mismos valores que AC.",
+        "Un solo cuestionario respondido solo por los trabajadores, sin otro evaluador nombrado → Self perception.",
+        "Medida objetiva contada por los investigadores o tomada de registros → Cifras organizacionales.",
+        "Sin medida propia de desempeño (revisiones, ensayos teóricos) → No indica.",
+        "Toda inferencia lleva en el historial de la celda la confianza (Alta, Media, Baja), el bloque y la cita literal, y queda pendiente de verificación humana."
+      ],
+      "tratamiento_del_dato_faltante": "No indica solo si ni los encuestados ni los ítems permiten inferir la fuente.",
+      "relacion_con_otras_columnas": "Completa AC sin cambiarlo: AC sigue siendo lo que el artículo declara (no se infiere por el formato Likert) y esta columna es la que se usa como moderador del sesgo de método común. Se apoya en Desempeño (L), Tipo de desempeño (M), Escala de medición: Performance (O) y Ejemplo ítem desempeño.",
+      "instruccion_operativa": {
+        "tipo_de_dato": "categoría",
+        "obligatorio": true,
+        "valores_permitidos": [
+          "Self perception",
+          "Supervisor/manager",
+          "Cifras organizacionales",
+          "Combinada",
+          "Pares",
+          "Clientes",
+          "Directivo sobre la unidad",
+          "No indica"
+        ],
+        "donde_buscar": "Muestra y procedimiento (quiénes respondieron), Measures (ítems de desempeño) y las columnas L, M, O y AC de la fila.",
+        "regla_de_decision": [
+          "AC declarado → se copia.",
+          "AC = No indica → inferencia del auditor por encuestados e ítems, con confianza, bloque y cita en el historial; pendiente de verificación humana."
+        ],
+        "codigo_si_falta": "No indica",
+        "requiere_evidencia": false,
+        "nivel_de_registro": "Efecto",
+        "derivada": {
+          "tipo": "copia",
+          "de": "How measure the employee perfomance",
+          "pendiente_si": [
+            "No indica"
+          ],
+          "nota": "Cuando AC dice No indica la celda queda pendiente para el auditor (ADR 0014)."
         }
       }
     }

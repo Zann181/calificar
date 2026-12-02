@@ -49,11 +49,11 @@ def test_ida_y_vuelta_celda_por_celda(contenedor: Contenedor, proyecto: uuid.UUI
                 diferencias.append((fila, c.clave, x.value, y.value))
             if (x.comment and x.comment.text) != (y.comment and y.comment.text):
                 diferencias.append((fila, c.clave, "comentario"))
-    assert celdas >= 72 * 59
+    assert celdas >= 72 * 60
     # Lo único que cambia son las 5 columnas que agregó el libro v2.3 (encabezado y, en las derivadas, el valor
     # calculado); el Excel importado no las trae. Los datos y las notas de las 54 originales vuelven idénticos.
     nuevas = {c.clave for c in columnas if c.agregada_en_version}
-    assert len(nuevas) == 5
+    assert len(nuevas) == 6  # 5 del libro v2.3 (ADR 0008) y Fuente desempeño inferida (v2.4, ADR 0014)
     assert [d for d in diferencias if d[1] not in nuevas] == []
     assert {(d[0], d[1]) for d in diferencias if d[0] == 1} == {(1, k) for k in nuevas}
 
@@ -73,8 +73,8 @@ def test_exportar_sin_importar(contenedor: Contenedor, proyecto: uuid.UUID) -> N
         contenedor.exportar.ejecutar(proyecto)
 
 
-def test_migrar_al_libro_nuevo_agrega_las_5_columnas_a_filas_ya_guardadas(contenedor: Contenedor) -> None:
-    """Base creada con el libro v2.2 (54 columnas) y luego libro v2.3: la migración agrega 5 celdas por fila,
+def test_migrar_al_libro_nuevo_agrega_las_6_columnas_a_filas_ya_guardadas(contenedor: Contenedor) -> None:
+    """Base creada con el libro v2.2 (54 columnas) y luego el libro vigente: la migración agrega 6 celdas por fila,
     calcula las derivables sin leer PDF y es idempotente."""
     import json
 
@@ -90,8 +90,9 @@ def test_migrar_al_libro_nuevo_agrega_las_5_columnas_a_filas_ya_guardadas(conten
 
     contenedor.normas.publicar.ejecutar(pid, json.loads(LIBRO.read_text(encoding="utf-8")))
     r = contenedor.matriz.agregar_columnas.ejecutar(pid)
-    assert (r.filas, r.celdas_agregadas) == (71, 71 * 5)
-    assert r.calculadas == 71 * 2  # ID muestra y Cultura Hofstede; el resto necesita leer el PDF
+    assert (r.filas, r.celdas_agregadas) == (71, 71 * 6)
+    # ID muestra, Cultura Hofstede y Fuente desempeño inferida (las 71 heredadas declaran AC); el resto necesita el PDF
+    assert r.calculadas == 71 * 3
 
     filas = contenedor.matriz.consultas.todas(pid)
     for f in filas:
@@ -101,6 +102,7 @@ def test_migrar_al_libro_nuevo_agrega_las_5_columnas_a_filas_ya_guardadas(conten
         esperado = 2 if f.estudio in (41, 43, 59) else 1
         assert v["ID muestra"] == f"D{f.documento}-M{esperado}", f.estudio
         assert v["Cultura Hofstede"] in ("Individualista", "Colectivista")
+        assert v["Fuente desempeño inferida"] == v["How measure the employee perfomance"]
         assert v["Método obtención r"] is None and v["Constructo desempeño"] is None and v["Conjunto MA"] is None
     kumar = contenedor.matriz.consultas.fila(pid, 1)
     assert kumar.celda("Cultura Hofstede").inferencia is not None  # explica de dónde sale

@@ -77,11 +77,12 @@ def test_conjunto_ma_da_siempre_un_valor_del_vocabulario(por_clave: dict[str, De
         assert v in permitidos
 
 
-def test_solo_las_cuatro_derivadas_lo_son(columnas: list[DefinicionDeColumna]) -> None:
+def test_solo_las_cinco_derivadas_lo_son(columnas: list[DefinicionDeColumna]) -> None:
     assert {c.clave for c in columnas if c.es_derivada} == {
-        "ID muestra", "Método obtención r", "Cultura Hofstede", "Conjunto MA"}
+        "ID muestra", "Método obtención r", "Cultura Hofstede", "Conjunto MA", "Fuente desempeño inferida"}
     assert {c.clave for c in columnas if c.agregada_en_version} == {
-        "ID muestra", "Método obtención r", "Constructo desempeño", "Cultura Hofstede", "Conjunto MA"}
+        "ID muestra", "Método obtención r", "Constructo desempeño", "Cultura Hofstede", "Conjunto MA",
+        "Fuente desempeño inferida"}
 
 
 def test_compatibilidad_desempeno_y_constructo_cubre_ambos_vocabularios(libro: dict[str, Any]) -> None:
@@ -142,3 +143,16 @@ def test_migrar_recalcula_derivadas_de_filas_extraidas_sin_revisar_y_respeta_las
     assert f.celdas["Conjunto MA"].valor == "Principal_Mixto"  # corregida: intacta
     assert r.filas == 1
     assert caso.ejecutar(pid).filas == 0  # idempotente
+
+
+AC = "How measure the employee perfomance"
+
+
+@pytest.mark.parametrize(("fuente", "esperado"), [
+    ("Self perception", "Self perception"), ("Supervisor/manager", "Supervisor/manager"),
+    ("Cifras organizacionales", "Cifras organizacionales"),
+    ("No indica", None), (None, None), ("", None),  # pendientes para el auditor (ADR 0014)
+])
+def test_fuente_desempeno_inferida_copia_ac_y_deja_pendiente_no_indica(
+        por_clave: dict[str, DefinicionDeColumna], fuente: Any, esperado: Any) -> None:
+    assert calcular(por_clave["Fuente desempeño inferida"], {AC: fuente}, {}).valor == esperado

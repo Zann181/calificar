@@ -265,6 +265,7 @@ export function Grilla({ pid, columnas, filas, articulosMarcados }: Props) {
 
   const filaFicha = ficha && filas.find((f) => f.estudio === ficha.estudio);
   const extraidas = filas.filter((f) => f.origen === "EXTRAIDA").length;
+  const lotes = useMemo(() => [...new Set(filas.map((f) => f.lote).filter((l): l is string => !!l))].sort(), [filas]);
 
   return (
     <section className="grilla">
@@ -294,12 +295,17 @@ export function Grilla({ pid, columnas, filas, articulosMarcados }: Props) {
             +
           </button>
         </div>
+        {lotes.map((l, i) => (
+          <span key={l} className="marca-lote" title={`Filas cargadas en el lote «${l}»: se distinguen por el color de Estudio, Documento y Cita`}>
+            <i className={`lote-${i % 4}`} /> {l} ({filas.filter((f) => f.lote === l).length})
+          </span>
+        ))}
         {columnas.some((c) => c.agregada_en_version) && (
           <span
             className="marca-nueva"
-            title="Columnas que agregó el libro de códigos v2.3 (BC a BG). Las derivadas las calcula el programa."
+            title="Columnas que agregó el libro de códigos: v2.3 (BC a BG) y v2.4 (BH). Las derivadas las calcula el programa."
           >
-            <i /> {columnas.filter((c) => c.agregada_en_version).length} columnas nuevas (v2.3)
+            <i /> {columnas.filter((c) => c.agregada_en_version).length} columnas nuevas (v2.3 y v2.4)
           </span>
         )}
         <div className="leyenda" role="group" aria-label="Filtrar y resaltar por marca">
@@ -339,6 +345,10 @@ export function Grilla({ pid, columnas, filas, articulosMarcados }: Props) {
           onCellMouseOut={alSalir}
           onCellClicked={(e) => e.data && e.colDef.colId && alHacerClic(e.data, e.colDef.colId)}
           onCellKeyDown={alTeclear}
+          getRowClass={(p) => {
+            const i = p.data?.lote ? lotes.indexOf(p.data.lote) : -1;
+            return i >= 0 ? `fila-lote lote-${i % 4}` : undefined;
+          }}
           rowClassRules={{
             "fila-extraida": (p) => p.data?.origen === "EXTRAIDA",
             "fila-actual": (p) => p.data?.estudio === actual.estudio,

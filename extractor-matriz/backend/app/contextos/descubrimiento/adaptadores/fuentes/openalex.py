@@ -16,6 +16,8 @@ from app.contextos.descubrimiento.dominio.busqueda import ConsultaDeBusqueda
 from app.contextos.descubrimiento.dominio.candidato import Autor, RegistroBibliografico
 
 URL = "https://api.openalex.org/works"
+POR_PAGINA = 100
+ALCANCE_POR_PAGINAS = 10_000  # hasta dónde deja llegar OpenAlex paginando por número
 CAMPOS = ("id,doi,title,publication_year,language,type,authorships,abstract_inverted_index,primary_location,"
           "open_access,keywords,best_oa_location,locations")
 
@@ -52,17 +54,19 @@ class OpenAlex:
             f"from_publication_date:{f.desde}-01-01", f"to_publication_date:{f.hasta_efectivo(hoy)}-12-31",
             "type:" + "|".join(tipos), "language:" + "|".join(f.idiomas), "open_access.is_oa:true",
             "title_and_abstract.search:" + consulta.booleana(comodines=False)])
-        cursor: str | None = "*"
+        # Se pagina por número: desde 2026 paginar con «cursor» exige llave (HTTP 401 en la segunda tanda). El tamaño de
+        # página no cambia entre peticiones; si no, el número de página señalaría otros resultados.
+        por_pagina = min(POR_PAGINA, limite)
         entregados = 0
-        while cursor and entregados < limite:
-            params: dict[str, Any] = {"filter": filtro, "per-page": min(100, limite - entregados), "cursor": cursor,
-                                      "select": CAMPOS, "api_key": self._api_key or None, "mailto": self._contacto or None}
-            datos = self._cliente.get_json(self.nombre, URL, params)
-            resultados = datos.get("results", [])
-            for r in resultados:
+        for pagina in range(1, ALCANCE_POR_PAGINAS // por_pagina + 1):
+            params: dict[str, Any] = {"filter": filtro, "per-page": por_pagina, "page": pagina, "select": CAMPOS,
+                                      "api_key": self._api_key or None, "mailto": self._contacto or None}
+            resultados = self._cliente.get_json(self.nombre, URL, params).get("results", [])
+            for r in resultados[:limite - entregados]:
                 entregados += 1
                 yield self._registro(r, entregados)
-            cursor = (datos.get("meta") or {}).get("next_cursor") if resultados else None
+            if len(resultados) < por_pagina or entregados >= limite:
+                return
 
     def _registro(self, r: dict[str, Any], posicion: int) -> RegistroBibliografico:
         autores = []

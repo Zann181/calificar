@@ -85,3 +85,26 @@ def test_crossref_hace_pocas_consultas_y_filtra_en_local() -> None:
     # Lo grabado trae un trabajo sobre «job happiness» y desempeño: solo pasa lo que cumple los dos primeros conceptos.
     assert registros and all(r.doi for r in registros)
     assert len({r.doi for r in registros}) == len(registros)
+
+
+def test_openalex_pagina_por_numero_porque_el_cursor_exige_llave() -> None:
+    """Desde 2026, pasar de la primera tanda con `cursor` sin llave responde 401; por número de página, no."""
+    visto: list[httpx.Request] = []
+
+    def responder(r: httpx.Request) -> httpx.Response:
+        visto.append(r)
+        if "cursor" in r.url.params:
+            return httpx.Response(401, json={"error": "API key required for cursor paging"})
+        pagina, n = int(r.url.params["page"]), int(r.url.params["per-page"])
+        total = 230  # lo que «hay» en la fuente
+        filas = [{"id": f"W{i}", "title": f"Happiness study {i}", "publication_year": 2022}
+                 for i in range((pagina - 1) * n, min(pagina * n, total))]
+        return httpx.Response(200, json={"results": filas, "meta": {}})
+
+    cliente = ClienteCortes(transporte=httpx.MockTransport(responder), pausa_min_s=0, dormir=lambda s: None)
+    for limite, esperados, paginas in ((150, 150, ["1", "2"]), (500, 230, ["1", "2", "3"]), (40, 40, ["1"])):
+        visto.clear()
+        registros = list(OpenAlex(cliente).buscar(consulta_inicial(), limite, HOY))
+        assert [r.id_externo for r in registros] == [f"W{i}" for i in range(esperados)], limite  # sin huecos ni repetidos
+        assert [p.url.params["page"] for p in visto] == paginas
+        assert len({p.url.params["per-page"] for p in visto}) == 1

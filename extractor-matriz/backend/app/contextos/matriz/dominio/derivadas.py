@@ -4,6 +4,8 @@ Cómo se calcula cada una lo dice el libro (`instruccion_operativa.derivada`); a
 - `trazabilidad`: refleja un campo de la trazabilidad de la fila (la trazabilidad es la fuente de verdad).
 - `tabla`: busca el valor de otra columna en una tabla y lo clasifica contra un umbral (Cultura Hofstede).
 - `por_condicion`: usa el número de condición del árbol de Incluir en meta análisi (Conjunto MA).
+- `copia`: copia otra columna de la fila; los valores de `pendiente_si` dejan la celda pendiente para el auditor
+  (Fuente desempeño inferida copia AC, libro v2.4, ADR 0014).
 
 Un valor que no se puede calcular (por ejemplo, una fila heredada sin árbol) es None: la celda queda pendiente.
 """
@@ -90,6 +92,16 @@ def _por_condicion(spec: dict[str, Any], valores: dict[str, Json], trazabilidad:
                                f"{enfoque}.")
 
 
+def _por_copia(spec: dict[str, Any], valores: dict[str, Json]) -> Derivada:
+    origen = str(spec["de"])
+    valor = valores.get(origen)
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        return Derivada(None, f"{origen} vacío: queda pendiente para el auditor.")
+    if valor in (spec.get("pendiente_si") or []):
+        return Derivada(None, f"{origen} = {valor}: queda pendiente para el auditor.")
+    return Derivada(valor, f"Copia {origen}, declarado en el artículo.")
+
+
 def calcular(definicion: DefinicionDeColumna, valores: dict[str, Json], trazabilidad: dict[str, Any], *,
              documento: int | None = None, provisional: bool = False, muestra: int = 1) -> Derivada:
     """Valor de una columna derivada. `valores` trae las demás celdas de la fila por clave.
@@ -107,4 +119,6 @@ def calcular(definicion: DefinicionDeColumna, valores: dict[str, Json], trazabil
         return _por_tabla(spec, valores)
     if tipo == "por_condicion":
         return _por_condicion(spec, valores, trazabilidad)
+    if tipo == "copia":
+        return _por_copia(spec, valores)
     raise ValueError(f"Tipo de derivación desconocido en '{definicion.clave}': {tipo!r}")

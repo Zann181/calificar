@@ -639,6 +639,32 @@ kbd {
   font-weight: 700;
   color: var(--azul);
 }
+.lote-0 { --lote: #ff9f0a; }
+.lote-1 { --lote: #30b0c7; }
+.lote-2 { --lote: #af52de; }
+.lote-3 { --lote: #34c759; }
+.marca-lote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.marca-lote i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--lote);
+}
+.ag-row.fila-lote {
+  box-shadow: inset 4px 0 0 var(--lote);
+}
+.ag-row.fila-lote .ag-cell[col-id="Estudio"],
+.ag-row.fila-lote .ag-cell[col-id="Documento"],
+.ag-row.fila-lote .ag-cell[col-id="Cita"] {
+  background: color-mix(in srgb, var(--lote) 28%, transparent);
+  font-weight: 700;
+}
 .ag-row.fila-actual {
   box-shadow: inset 3px 0 0 var(--azul);
 }

@@ -61,7 +61,7 @@ def _fila_json(f: FilaDeEfecto) -> dict[str, Any]:
     return {
         "id": str(f.id), "estudio": f.estudio, "documento": f.documento, "origen": f.origen.value,
         "articulo_id": str(f.articulo_id) if f.articulo_id else None, "aprobada": f.aprobada,
-        "version_desactualizada": f.version_desactualizada,
+        "version_desactualizada": f.version_desactualizada, "lote": f.trazabilidad.get("lote"),
         "celdas": {k: _celda_resumen(f, c) for k, c in f.celdas.items()},
     }
 
