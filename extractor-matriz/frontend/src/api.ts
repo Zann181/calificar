@@ -247,6 +247,20 @@ export const api = {
       `${p(pid)}/exportaciones`,
       { method: "POST" },
     ),
+  // Baja el Excel generado al vuelo (sin guardar copias en el servidor) y lo devuelve como archivo.
+  excelBlob: async (pid: string): Promise<Blob> => {
+    const r = await fetch(`/api/v1${p(pid)}/exportaciones/matriz.xlsx`, { credentials: "same-origin" });
+    if (!r.ok) {
+      let detalle = r.statusText;
+      try {
+        detalle = (await r.json()).detail ?? detalle;
+      } catch {
+        /* sin JSON */
+      }
+      throw new ErrorApi(r.status, typeof detalle === "string" ? detalle : JSON.stringify(detalle));
+    }
+    return r.blob();
+  },
   // Excel de la matriz generado al vuelo (sirve en la nube de solo lectura, que no guarda exportaciones).
   urlExcel: (pid: string) => `/api/v1${p(pid)}/exportaciones/matriz.xlsx`,
   urlPdf: (pid: string, articuloId: string) =>

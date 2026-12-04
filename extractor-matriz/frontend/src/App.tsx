@@ -61,17 +61,44 @@ function Migas() {
   );
 }
 
-// Exporta toda la matriz a una hoja de cálculo (.xlsx): el servidor la genera y el navegador la descarga.
+// Exporta toda la matriz a una hoja de cálculo (.xlsx). Pide dónde guardarla (el clic aún vale para abrir el diálogo),
+// el servidor genera el Excel y se escribe ahí; si el navegador no tiene selector de archivos, se descarga normal.
+type ManejadorArchivo = { createWritable: () => Promise<{ write: (b: Blob) => Promise<void>; close: () => Promise<void> }> };
+const NOMBRE_EXCEL = "Matriz_de_sintesis.xlsx";
+
 function BotonExportar({ pid }: { pid: string }) {
   const exportar = useMutation({
-    mutationFn: () => api.exportar(pid),
-    onSuccess: (r) => {
-      const a = document.createElement("a");
-      a.href = r.descarga;
-      a.download = "";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+    mutationFn: async () => {
+      const selector = (window as unknown as {
+        showSaveFilePicker?: (o: unknown) => Promise<ManejadorArchivo>;
+      }).showSaveFilePicker;
+      let destino: ManejadorArchivo | null = null;
+      if (selector) {
+        try {
+          destino = await selector({
+            suggestedName: NOMBRE_EXCEL,
+            types: [{ description: "Excel (.xlsx)", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }],
+          });
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return "cancelado"; // la persona cerró el diálogo
+        }
+      }
+      const blob = await api.excelBlob(pid);
+      if (destino) {
+        const f = await destino.createWritable();
+        await f.write(blob);
+        await f.close();
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = NOMBRE_EXCEL;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+      return "guardado";
     },
   });
   return (
