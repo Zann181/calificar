@@ -30,6 +30,18 @@ def _a_json(valor: Any) -> Any:
         return str(valor)
     if isinstance(valor, datetime):
         return (valor if valor.tzinfo else valor.replace(tzinfo=UTC)).astimezone(UTC).isoformat()
+    return _sin_nulos(valor)
+
+
+def _sin_nulos(valor: Any) -> Any:
+    """PostgreSQL no admite el carácter NUL en texto ni en JSON (los PDF lo dejan donde iba una ligadura, como la de «affective»).
+    Se cambia por U+FFFD, de igual longitud: así no se mueven las posiciones de las citas."""
+    if isinstance(valor, str):
+        return valor.replace(chr(0), chr(0xFFFD)) if chr(0) in valor else valor
+    if isinstance(valor, dict):
+        return {k: _sin_nulos(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_sin_nulos(v) for v in valor]
     return valor
 
 
