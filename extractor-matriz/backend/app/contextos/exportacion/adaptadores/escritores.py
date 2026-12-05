@@ -20,6 +20,7 @@ from typing import Any
 
 import openpyxl
 from openpyxl.comments import Comment
+from openpyxl.styles import PatternFill
 
 from app.compartido.columnas import DefinicionDeColumna
 from app.contextos.exportacion.puertos import FilaExportable, MatrizBase
@@ -79,7 +80,7 @@ class ScriptEscritor:
         self._script, self._python, self._tiempo = script, python, tiempo_max
 
     def escribir(self, salida: list[dict[str, Any]], libro: dict[str, Any], matriz_base: bytes,
-                 auditoria: list[dict[str, Any]]) -> bytes:
+                 auditoria: list[dict[str, Any]], lotes: dict[str, str] | None = None) -> bytes:
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / "salida.json").write_text(json.dumps(salida, ensure_ascii=False), encoding="utf-8")
@@ -94,13 +95,17 @@ class ScriptEscritor:
             )
             if proc.returncode != 0 or not (d / "salida.xlsx").exists():
                 raise ErrorDeEscritura(f"escribir_matriz.py falló ({proc.returncode}): {proc.stderr[-2000:]}")
-            return _agregar_porque((d / "salida.xlsx").read_bytes(), salida, libro)
+            return _agregar_porque((d / "salida.xlsx").read_bytes(), salida, libro, lotes or {})
 
 
 HOJA_MATRIZ = "Extracción completa.csv"
+# Mismos colores y mismo orden (por nombre) que la grilla de la web (estilos.css, .lote-0 … .lote-3).
+COLORES_LOTE = ("FFC266", "7FD3E0", "D4A8F0", "8FE0A8")
+CLAVES_PINTADAS = ("Documento", "Estudio", "Cita")
 
 
-def _agregar_porque(datos: bytes, salida: list[dict[str, Any]], libro: dict[str, Any]) -> bytes:
+def _agregar_porque(datos: bytes, salida: list[dict[str, Any]], libro: dict[str, Any],
+                    lotes: dict[str, str] | None = None) -> bytes:
     """Suma a la nota de cada celda el porqué (inferencia o discrepancia del artículo).
 
     El script oficial solo escribe la evidencia en las notas; esto lo completa sin modificarlo.
@@ -136,6 +141,28 @@ def _agregar_porque(datos: bytes, salida: list[dict[str, Any]], libro: dict[str,
             nota = Comment((previo + "\n".join(lineas))[:3000], "Extractor")
             nota.width, nota.height = 420, 260
             celda.comment = nota
+    if lotes:
+        _pintar_lotes(wb, ws, filas_por_estudio, posiciones, lotes)
     salida_xlsx = io.BytesIO()
     wb.save(salida_xlsx)
     return salida_xlsx.getvalue()
+
+
+def _pintar_lotes(wb: Any, ws: Any, filas_por_estudio: dict[str, int], posiciones: dict[str, int],
+                  lotes: dict[str, str]) -> None:
+    """Colorea Documento, Estudio y Cita de cada fila según su lote y agrega la hoja «Lotes» con la leyenda."""
+    orden = sorted(set(lotes.values()))
+    relleno = {n: PatternFill("solid", fgColor=COLORES_LOTE[i % len(COLORES_LOTE)]) for i, n in enumerate(orden)}
+    columnas = [posiciones[k] for k in CLAVES_PINTADAS if k in posiciones]
+    for estudio, nombre in lotes.items():
+        fila = filas_por_estudio.get(estudio)
+        if fila is None:
+            continue
+        for p in columnas:
+            ws.cell(fila, p).fill = relleno[nombre]
+    leyenda = wb.create_sheet("Lotes")
+    leyenda.append(["Color", "Lote", "Filas"])
+    for n in orden:
+        leyenda.append(["", n, sum(1 for v in lotes.values() if v == n)])
+        leyenda.cell(leyenda.max_row, 1).fill = relleno[n]
+    leyenda.column_dimensions["B"].width = 34

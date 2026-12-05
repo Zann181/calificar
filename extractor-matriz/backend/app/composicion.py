@@ -183,6 +183,7 @@ class FuenteDesdeContextos:
                 notas_heredadas=f.trazabilidad.get("notas_heredadas", {}),
                 fila_excel_origen=f.trazabilidad.get("fila_excel_origen"),
                 salida=f.trazabilidad.get("salida"), auditoria=f.trazabilidad.get("auditoria", []),
+                lote=f.trazabilidad.get("lote"),
             )
             for f in self._matriz.todas(proyecto_id)
         ]

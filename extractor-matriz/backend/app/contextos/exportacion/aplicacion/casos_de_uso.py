@@ -59,6 +59,7 @@ class ExportarMatriz:
         heredadas = [f for f in filas if f.origen == "HEREDADA"]
         extraidas = [f for f in filas if f.origen == "EXTRAIDA" and f.salida is not None]
 
+        lotes = {str(f.estudio): f.lote for f in extraidas if f.lote}
         datos = self._heredadas.escribir(base, heredadas, columnas)
         if extraidas:
             datos = self._escritor.escribir(
@@ -66,6 +67,7 @@ class ExportarMatriz:
                 libro=self._fuente.libro(proyecto_id),
                 matriz_base=datos,
                 auditoria=[a for f in extraidas for a in f.auditoria],
+                **({"lotes": lotes} if lotes else {}),
             )
         return datos, len(heredadas), len(extraidas)
 

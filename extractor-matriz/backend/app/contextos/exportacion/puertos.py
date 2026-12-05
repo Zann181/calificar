@@ -18,6 +18,7 @@ class FilaExportable:
     fila_excel_origen: int | None = None
     salida: dict[str, Any] | None = None  # {fila, trazabilidad} con el formato de esquema_de_salida
     auditoria: list[dict[str, Any]] = field(default_factory=list)
+    lote: str | None = None  # tanda con que se cargó la fila (se pinta en el Excel)
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ class EscritorDeHeredadas(Protocol):
 
 class EscritorDeMatriz(Protocol):
     def escribir(self, salida: list[dict[str, Any]], libro: dict[str, Any], matriz_base: bytes,
-                 auditoria: list[dict[str, Any]]) -> bytes: ...
+                 auditoria: list[dict[str, Any]], lotes: dict[str, str] | None = None) -> bytes: ...
 
 
 class AlmacenDeExportaciones(Protocol):
