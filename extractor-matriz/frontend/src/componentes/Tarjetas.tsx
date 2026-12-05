@@ -1,5 +1,6 @@
 // Revisión en teléfono (sección 9.6): una tarjeta por celda pendiente, primero rojo, luego amarillo, luego el resto.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { api } from "../api";
 import { colorDe, mostrarValor, prioridad, revisada } from "../colores";
@@ -10,6 +11,10 @@ import { usePedirRevision } from "../revision";
 import type { Columna, Fila } from "../tipos";
 import { etiquetaEvidencia } from "./FichaEvidencia";
 
+// Cada tarjeta pide su cita al servidor: con miles de celdas pendientes el navegador se quedaba sin recursos
+// (ERR_INSUFFICIENT_RESOURCES) y dejaba sin respuesta a la matriz y a «Exportar». Se muestran por tandas.
+const TANDA = 60;
+
 type Props = { pid: string; columnas: Columna[]; filas: Fila[]; onVerPdf: () => void };
 
 export function Tarjetas({ pid, columnas, filas, onVerPdf }: Props) {
@@ -17,6 +22,7 @@ export function Tarjetas({ pid, columnas, filas, onVerPdf }: Props) {
   const ir = useNavegacion((s) => s.ir);
   const pedir = usePedirRevision(pid);
   const escritura = useEscritura();
+  const [visibles, setVisibles] = useState(TANDA);
 
   const cola = filas
     .filter((f) => f.origen === "EXTRAIDA")
@@ -58,7 +64,7 @@ export function Tarjetas({ pid, columnas, filas, onVerPdf }: Props) {
   return (
     <section className="tarjetas">
       <p className="tenue">{cola.length} celdas pendientes</p>
-      {cola.map(({ fila, columna, celda, color }) => (
+      {cola.slice(0, visibles).map(({ fila, columna, celda, color }) => (
         <article key={`${fila.estudio}-${columna.clave}`} className={`tarjeta borde-${color}`}>
           <div className="sobre tenue">
             Estudio {fila.estudio} · {columna.letra}
@@ -88,6 +94,11 @@ export function Tarjetas({ pid, columnas, filas, onVerPdf }: Props) {
           </div>
         </article>
       ))}
+      {cola.length > visibles && (
+        <button className="sin-borde" onClick={() => setVisibles((v) => v + TANDA)}>
+          Mostrar {Math.min(TANDA, cola.length - visibles)} más ({cola.length - visibles} restantes)
+        </button>
+      )}
     </section>
   );
 }
